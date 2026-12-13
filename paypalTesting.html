@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PayPal Payment Testing</title>
+  </head>
+  <body>
+    <h1>Test PayPal Payment Gateway 🤩</h1>
+    <button id="btnPayment">Pay with PayPal</button>
+
+    <script>
+      const shippingAddress = "This is your shipping address!";
+      const token =
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJfaWQiOiI2YWZlZmUxMWQ2NDM2MDg3MjI0MzVmNjgiLCJuYW1lIjoiQ29kZSBCbGVzcyBZb3UiLCJyb2xlIjoic2VsbGVyIiwiaWF0IjoxNzk1NzkwNTkzLCJleHAiOjE3OTU4NzY5OTN9.wAKVZEEXBmr0DPxPMnv-3wNf3-fUNxWwzvp05-lgYCw";
+
+      const create_order_url =
+        "http://localhost:3000/api/order/paypal/create-order";
+      const capture_order_url =
+        "http://localhost:3000/api/order/paypal/capture-order";
+
+      document
+        .getElementById("btnPayment")
+        .addEventListener("click", async () => {
+          try {
+            // Step 1: Create Order
+            const response = await fetch(create_order_url, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`,
+              },
+              body: JSON.stringify({ shippingAddress }),
+            });
+            const data = await response.json();
+
+            if (data.approvalUrl) {
+              // Redirect to PayPal approval page
+              window.location.href = data.approvalUrl;
+            } else {
+              alert("Error creating order");
+            }
+          } catch (error) {
+            console.error("Error creating order:", error);
+          }
+        });
+
+      // Handle return from PayPal
+      (async () => {
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.has("token")) {
+          const orderId = urlParams.get("token");
+          try {
+            const captureResponse = await fetch(capture_order_url, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`,
+              },
+              body: JSON.stringify({ orderId, shippingAddress }),
+            });
+            const result = await captureResponse.json();
+            if (result.status === "COMPLETED") {
+              alert("Payment successful!");
+            } else {
+              alert("Payment failed.");
+            }
+          } catch (error) {
+            console.error("Error capturing order:", error);
+          }
+        }
+      })();
+    </script>
+  </body>
+</html>
